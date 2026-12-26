@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USD & USDT Rate Manager</title>
+<style>
+:root{--navy:#10263f;--teal:#087f8c;--gold:#c69a45;--ink:#182433;--muted:#718096;--bg:#f3f6f9;--line:#e2e8f0;--white:#fff;--green:#16845b;--red:#c0394b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(120deg,#10263f,#17465c);color:#fff;padding:26px 20px 22px}header .wrap,main{max-width:1100px;margin:auto}header h1{margin:0;font-size:25px;letter-spacing:.2px}header p{margin:5px 0 0;color:#c8d7e3}
+main{padding:22px 16px 50px}.tabs{display:flex;gap:8px;margin-bottom:18px}.tab{border:1px solid var(--line);background:#fff;color:var(--navy);padding:11px 22px;border-radius:12px;font-weight:750;cursor:pointer}.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:17px;box-shadow:0 5px 18px #10263f08}.card h2{font-size:18px;margin:0 0 15px;color:var(--navy)}.card h3{font-size:15px;margin:0 0 12px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field label{display:block;font-size:12px;font-weight:750;color:#536273;margin-bottom:6px}.field input,.field textarea{width:100%;border:1px solid #d5dee7;border-radius:10px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink);outline:none}.field input:focus,.field textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px #087f8c18}.field textarea{min-height:70px;resize:vertical}.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.btn{border:0;border-radius:10px;padding:10px 15px;font-weight:750;cursor:pointer;background:var(--teal);color:#fff}.btn.secondary{background:#e8f0f4;color:var(--navy)}.btn.dark{background:var(--navy)}.btn.danger{background:#fff0f1;color:var(--red)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.ratebox{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.rate{background:#f5f8fa;border-radius:13px;padding:16px}.rate small{display:block;color:var(--muted);font-weight:700}.rate strong{font-size:26px;color:var(--navy);display:block;margin-top:3px}.spread{color:var(--muted);font-size:13px;margin-top:10px}
+.result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:#f5f8fa;border-radius:12px;padding:13px}.metric span{display:block;font-size:12px;color:var(--muted);font-weight:700}.metric strong{display:block;font-size:18px;margin-top:4px;color:var(--navy);overflow-wrap:anywhere}.metric.primary{background:#eaf5f5;border:1px solid #cce5e6}.metric.primary strong{font-size:25px}.status{font-weight:850;letter-spacing:.6px}.profit{color:var(--green)!important}.loss{color:var(--red)!important}.even{color:#9a6a10!important}
+.message{background:#f7f9fb;border:1px dashed #cbd5df;padding:15px;border-radius:12px;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;min-height:95px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}th{color:#64748b;background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.summary .metric strong{font-size:19px}
+.note{color:var(--muted);font-size:12px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:650px){header h1{font-size:21px}.grid{grid-template-columns:1fr}.result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.rate strong{font-size:22px}.card{padding:15px}.tabs .tab{flex:1;padding:11px 8px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Exchange Rate Manager</h1><p>Daily USD & USDT rates, customer messages and transaction tracking</p></div></header>
+<main>
+<div class="tabs" role="tablist"><button class="tab active" data-tab="usd">USD Rates</button><button class="tab" data-tab="usdt">USDT</button></div>
+
+<section id="usd" class="panel active">
+  <div class="card"><h2>Daily USD rates</h2>
+    <div class="grid">
+      <div class="field"><label for="usdDate">Rate date</label><input type="date" id="usdDate"></div>
+      <div class="field"><label for="usdValid">Valid until (optional)</label><input type="time" id="usdValid"></div>
+      <div class="field"><label for="usdBuy">We buy USD (MVR per USD)</label><input type="number" id="usdBuy" min="0" step="0.0001" placeholder="e.g. 24.30"></div>
+      <div class="field"><label for="usdSell">We sell USD (MVR per USD)</label><input type="number" id="usdSell" min="0" step="0.0001" placeholder="e.g. 24.80"></div>
+      <div class="field" style="grid-column:1/-1"><label for="usdNote">Note (optional)</label><input id="usdNote" placeholder="Availability or other information"></div>
+    </div>
+    <div class="actions"><button class="btn" onclick="saveRate('usd')">Save / update rates</button><button class="btn secondary" onclick="copyRateMessage('usd')">Copy customer message</button><button class="btn secondary" onclick="shareRateMessage('usd')">Share</button></div>
+  </div>
+  <div class="card"><h2>Customer rate preview</h2><div class="ratebox"><div class="rate"><small>WE BUY USD</small><strong id="usdBuyDisplay">—</strong><small>MVR per USD</small></div><div class="rate"><small>WE SELL USD</small><strong id="usdSellDisplay">—</strong><small>MVR per USD</small></div></div><div class="spread" id="usdSpread">Enter and save today's rates.</div><div class="message" id="usdMessage" style="margin-top:14px"></div></div>
+  <div class="card"><div class="section-head"><h2>USD quick calculator</h2></div><div class="grid"><div class="field"><label for="usdAmount">USD amount</label><input id="usdAmount" type="number" min="0" step="0.01" placeholder="100"></div><div class="field"><label for="usdDirection">Rate to apply</label><select id="usdDirection" style="width:100%;padding:11px;border:1px solid #d5dee7;border-radius:10px"><option value="buy">We buy USD</option><option value="sell">We sell USD</option></select></div></div><div class="metric" style="margin-top:12px"><span>MVR equivalent</span><strong id="usdCalcResult">—</strong></div></div>
+  <div class="card"><div class="section-head"><h2>USD rate history</h2><button class="btn secondary" onclick="exportRates('usd')">Export CSV</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Buy</th><th>Sell</th><th>Valid until</th><th>Note</th><th>Actions</th></tr></thead><tbody id="usdHistory"></tbody></table></div></div>
+</section>
+
+<section id="usdt" class="panel">
+  <div class="card"><h2>Daily USDT rates</h2>
+    <div class="grid">
+      <div class="field"><label for="usdtDate">Rate date</label><input type="date" id="usdtDate"></div>
+      <div class="field"><label for="usdtValid">Valid until (optional)</label><input type="time" id="usdtValid"></div>
+      <div class="field"><label for="usdtBuy">We buy USDT (MVR per USDT)</label><input type="number" id="usdtBuy" min="0" step="0.0001" placeholder="e.g. 24.80"></div>
+      <div class="field"><label for="usdtSell">We sell USDT (MVR per USDT)</label><input type="number" id="usdtSell" min="0" step="0.0001" placeholder="e.g. 25.30"></div>
+      <div class="field" style="grid-column:1/-1"><label for="usdtNote">Note (optional)</label><input id="usdtNote" placeholder="Availability, network or other information"></div>
+    </div>
+    <div class="actions"><button class="btn" onclick="saveRate('usdt')">Save / update rates</button><button class="btn secondary" onclick="copyRateMessage('usdt')">Copy customer message</button><button class="btn secondary" onclick="shareRateMessage('usdt')">Share</button></div>
+  </div>
+  <div class="card"><h2>Customer USDT rate preview</h2><div class="ratebox"><div class="rate"><small>WE BUY USDT</small><strong id="usdtBuyDisplay">—</strong><small>MVR per USDT</small></div><div class="rate"><small>WE SELL USDT</small><strong id="usdtSellDisplay">—</strong><small>MVR per USDT</small></div></div><div class="spread" id="usdtSpread">Enter and save today's rates.</div><div class="message" id="usdtMessage" style="margin-top:14px"></div></div>
+  <div class="card"><h2>USDT buy & sell profit calculator</h2>
+    <p class="note">Enter the USD you spent and the actual USDT credited. These are separate amounts and are not assumed to be equal.</p>
+    <div class="grid">
+      <div class="field"><label for="spentUsd">USD spent</label><input id="spentUsd" type="number" min="0" step="0.01" value="50"></div>
+      <div class="field"><label for="buyingRate">MVR buying rate (per USD)</label><input id="buyingRate" type="number" min="0" step="0.0001" value="24.30"></div>
+      <div class="field"><label for="receivedUsdt">USDT received</label><input id="receivedUsdt" type="number" min="0" step="0.0001" value="46.9621"></div>
+      <div class="field"><label for="sellingRate">MVR selling rate (per USDT)</label><input id="sellingRate" type="number" min="0" step="0.0001" value="25.30"></div>
+      <div class="field"><label for="fees">Additional fees (MVR)</label><input id="fees" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="txNotes">Notes / transaction reference (optional)</label><input id="txNotes" placeholder="e.g. supplier transfer / reference"></div>
+    </div>
+    <div class="actions"><button class="btn" onclick="saveTransaction()">Save transaction</button><button class="btn secondary" onclick="resetCalculator()">Reset example</button></div>
+    <h3 style="margin-top:22px">Calculation results</h3>
+    <div class="result-grid">
+      <div class="metric"><span>Total buying cost</span><strong id="totalCost">MVR —</strong></div>
+      <div class="metric"><span>Gross selling proceeds</span><strong id="grossProceeds">MVR —</strong></div>
+      <div class="metric"><span>Fees</span><strong id="feeResult">MVR —</strong></div>
+      <div class="metric"><span>Net selling proceeds</span><strong id="netProceeds">MVR —</strong></div>
+      <div class="metric primary"><span>Net profit / loss</span><strong id="netResult">—</strong><span class="status" id="resultStatus">Enter valid values</span></div>
+      <div class="metric"><span>Break-even selling rate</span><strong id="breakEven">MVR —</strong><span class="note">Includes entered fees</span></div>
+      <div class="metric"><span>Profit margin</span><strong id="margin">—</strong></div>
+    </div>
+    <p class="note" style="margin-top:12px">Assumes the full USDT received is sold. Profit is only realized when the USDT is actually sold. Any additional platform, network or transfer fees must be entered manually.</p>
+  </div>
+  <div class="card"><div class="section-head"><h2>USDT transaction summary</h2><button class="btn secondary" onclick="exportTransactions()">Export transactions CSV</button></div>
+    <div class="summary">
+      <div class="metric"><span>Total MVR invested</span><strong id="sumInvested">MVR 0.00</strong></div>
+      <div class="metric"><span>Total MVR received</span><strong id="sumReceived">MVR 0.00</strong></div>
+      <div class="metric"><span>Total realized P/L</span><strong id="sumProfit">MVR 0.00</strong></div>
+      <div class="metric"><span>Total USDT bought / sold*</span><strong id="sumUsdt">0.0000</strong></div>
+    </div>
+    <p class="note">*This calculator records the full USDT amount as sold for each saved transaction. Unsold balances should not be recorded as completed sales.</p>
+  </div>
+  <div class="card"><div class="section-head"><h2>USDT transaction history</h2><span class="note">Saved calculations</span></div><div class="table-wrap"><table><thead><tr><th>Date/time</th><th>USD spent</th><th>Buy rate</th><th>USDT received/sold</th><th>Sell rate</th><th>Fees</th><th>Cost</th><th>Net received</th><th>Profit/loss</th><th>Break-even</th><th>Notes</th><th>Action</th></tr></thead><tbody id="transactionHistory"></tbody></table></div></div>
+  <div class="card"><div class="section-head"><h2>USDT rate history</h2><button class="btn secondary" onclick="exportRates('usdt')">Export CSV</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Buy</th><th>Sell</th><th>Valid until</th><th>Note</th><th>Actions</th></tr></thead><tbody id="usdtHistory"></tbody></table></div></div>
+</section>
+<p class="note" style="text-align:center">Data is saved in this browser on this device only. Export CSV backups regularly. GitHub Pages hosts the app but does not sync records between devices.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const money=n=>'MVR '+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const rateFmt=n=>Number(n).toFixed(4).replace(/0+$/,'').replace(/\.$/,'');
+const read=(key,def=[])=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}};
+const write=(key,val)=>localStorage.setItem(key,JSON.stringify(val));
+let rates={usd:read('fx_usd_rates'),usdt:read('fx_usdt_rates')};
+let transactions=read('fx_usdt_transactions');
+$('usdDate').value=today();$('usdtDate').value=today();
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));}));
+function saveRate(type){
+ const buy=Number($(type+'Buy').value),sell=Number($(type+'Sell').value),date=$(type+'Date').value;
+ if(!date||!$(type+'Buy').value||!$(type+'Sell').value||buy<=0||sell<=0){alert('Please enter a date and both rates greater than zero.');return}
+ const record={date,buy,sell,valid:$(type+'Valid').value,note:$(type+'Note').value};
+ const idx=rates[type].findIndex(x=>x.date===date);if(idx>=0)rates[type][idx]=record;else rates[type].push(record);
+ rates[type].sort((a,b)=>b.date.localeCompare(a.date));write('fx_'+type+'_rates',rates[type]);renderRates(type);
+}
+function latest(type){return rates[type][0]}
+function message(type){
+ const r=latest(type);if(!r)return 'Please save today’s rates first.';
+ const label=type.toUpperCase(),unit=type==='usd'?'USD':'USDT';
+ return `${label} EXCHANGE RATES\nDate: ${r.date}\n\nWe buy ${unit}: MVR ${rateFmt(r.buy)}\nWe sell ${unit}: MVR ${rateFmt(r.sell)}${r.valid?'\nValid until: '+r.valid:''}${r.note?'\nNote: '+r.note:''}\n\nRates are subject to confirmation and availability.`;
+}
+function renderRates(type){
+ const r=latest(type);$(type+'BuyDisplay').textContent=r?'MVR '+rateFmt(r.buy):'—';$(type+'SellDisplay').textContent=r?'MVR '+rateFmt(r.sell):'—';
+ $(type+'Spread').textContent=r?'Spread: MVR '+(r.sell-r.buy).toFixed(4)+' per '+(type==='usd'?'USD':'USDT'):'Enter and save today’s rates.';
+ $(type+'Message').textContent=message(type);
+ $(type+'History').innerHTML=rates[type].map((x,i)=>`<tr><td>${x.date}</td><td>${rateFmt(x.buy)}</td><td>${rateFmt(x.sell)}</td><td>${x.valid||'—'}</td><td>${esc(x.note||'')}</td><td><button class="btn secondary" onclick="editRate('${type}',${i})">Edit</button> <button class="btn danger" onclick="deleteRate('${type}',${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="6">No saved rates yet.</td></tr>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function editRate(type,i){const r=rates[type][i];$(type+'Date').value=r.date;$(type+'Buy').value=r.buy;$(type+'Sell').value=r.sell;$(type+'Valid').value=r.valid||'';$(type+'Note').value=r.note||'';window.scrollTo({top:0,behavior:'smooth'})}
+function deleteRate(type,i){if(confirm('Delete this rate record?')){rates[type].splice(i,1);write('fx_'+type+'_rates',rates[type]);renderRates(type)}}
+async function copyText(text){try{await navigator.clipboard.writeText(text);alert('Copied to clipboard.')}catch{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();alert('Copied to clipboard.')}}
+function copyRateMessage(type){copyText(message(type))}
+async function shareRateMessage(type){const text=message(type);if(navigator.share){try{await navigator.share({text})}catch(e){}}else copyText(text)}
+function exportRates(type){const rows=[['Date','Buy rate','Sell rate','Valid until','Note'],...rates[type].map(r=>[r.date,r.buy,r.sell,r.valid,r.note])];downloadCsv(type+'_rates.csv',rows)}
+function downloadCsv(name,rows){const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function updateUsdCalc(){const amt=Number($('usdAmount').value),dir=$('usdDirection').value,r=latest('usd'),v=r&&(dir==='buy'?r.buy:r.sell);$('usdCalcResult').textContent=amt>0&&v?money(amt*v):'—'}
+$('usdAmount').addEventListener('input',updateUsdCalc);$('usdDirection').addEventListener('change',updateUsdCalc);
+
+function calc(){
+ const raw=['spentUsd','buyingRate','receivedUsdt','sellingRate','fees'].map(id=>$(id).value);
+ const [usd,br,usdt,sr,fees]=raw.map(v=>v===''?NaN:Number(v));
+ const valid=raw.slice(0,4).every(v=>v!=='' )&&[usd,br,usdt,sr,fees].every(Number.isFinite)&&usd>0&&br>0&&usdt>0&&sr>0&&fees>=0;
+ const ids=['totalCost','grossProceeds','feeResult','netProceeds','netResult','breakEven','margin','resultStatus'];
+ if(!valid){['totalCost','grossProceeds','feeResult','netProceeds','netResult','breakEven','margin'].forEach(id=>$(id).textContent='—');$('resultStatus').textContent='Enter valid values';$('resultStatus').className='status';return null}
+ const cost=usd*br,gross=usdt*sr,net=gross-fees,profit=net-cost,be=(cost+fees)/usdt,margin=profit/cost*100;
+ $('totalCost').textContent=money(cost);$('grossProceeds').textContent=money(gross);$('feeResult').textContent=money(fees);$('netProceeds').textContent=money(net);$('netResult').textContent=(profit<0?'−':'')+money(Math.abs(profit));$('breakEven').textContent='MVR '+be.toFixed(4)+' / USDT';$('margin').textContent=margin.toFixed(2)+'%';
+ const status=Math.abs(profit)<0.005?'BREAK-EVEN':profit>0?'PROFIT':'LOSS';$('resultStatus').textContent=status;$('resultStatus').className='status '+(profit>0?'profit':profit<0?'loss':'even');
+ return {usd,br,usdt,sr,fees,cost,gross,net,profit,be,margin};
+}
+['spentUsd','buyingRate','receivedUsdt','sellingRate','fees'].forEach(id=>$(id).addEventListener('input',calc));
+function resetCalculator(){ $('spentUsd').value='50';$('buyingRate').value='24.30';$('receivedUsdt').value='46.9621';$('sellingRate').value='25.30';$('fees').value='0';$('txNotes').value='';calc()}
+function saveTransaction(){
+ const c=calc();if(!c){alert('Please complete all required fields with valid positive values.');return}
+ const record={id:Date.now(),date:new Date().toLocaleString(),...c,notes:$('txNotes').value};
+ transactions.unshift(record);write('fx_usdt_transactions',transactions);renderTransactions();alert('Transaction saved.');
+}
+function renderTransactions(){
+ const totals=transactions.reduce((a,t)=>{a.invested+=t.cost;a.received+=t.net;a.profit+=t.profit;a.usdt+=t.usdt;return a},{invested:0,received:0,profit:0,usdt:0});
+ $('sumInvested').textContent=money(totals.invested);$('sumReceived').textContent=money(totals.received);$('sumProfit').textContent=(totals.profit<0?'−':'')+money(Math.abs(totals.profit));$('sumProfit').className=totals.profit>0?'profit':totals.profit<0?'loss':'';$('sumUsdt').textContent=totals.usdt.toFixed(4);
+ $('transactionHistory').innerHTML=transactions.map((t,i)=>`<tr><td>${esc(t.date)}</td><td>$${t.usd.toFixed(2)}</td><td>${t.br.toFixed(4)}</td><td>${t.usdt.toFixed(4)}</td><td>${t.sr.toFixed(4)}</td><td>${money(t.fees)}</td><td>${money(t.cost)}</td><td>${money(t.net)}</td><td class="${t.profit>0?'profit':t.profit<0?'loss':''}">${t.profit<0?'−':''}${money(Math.abs(t.profit))}</td><td>${t.be.toFixed(4)}</td><td>${esc(t.notes||'')}</td><td><button class="btn danger" onclick="deleteTransaction(${i})">Delete</button></td></tr>`).join('')||'<tr><td colspan="12">No transactions saved yet.</td></tr>';
+}
+function deleteTransaction(i){if(confirm('Delete this transaction?')){transactions.splice(i,1);write('fx_usdt_transactions',transactions);renderTransactions()}}
+function exportTransactions(){const fields=['date','usd','br','usdt','sr','fees','cost','gross','net','profit','be','margin','notes'];downloadCsv('usdt_transactions.csv',[fields,...transactions.map(t=>fields.map(f=>t[f]))])}
+renderRates('usd');renderRates('usdt');renderTransactions();calc();
+</script>
+</body></html>
